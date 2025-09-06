@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Streaming Ollama Chat</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/default.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    #output { border: 1px solid #ccc; padding: 15px; border-radius: 8px; }
+    pre { background: #f4f4f4; padding: 10px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h2>💬 Ask Ollama</h2>
+  <input id="question" type="text" value="give me short answer, what is the capital of India" placeholder="Type your question..." style="width:70%">
+  <button onclick="ask()">Ask</button>
+
+  <h3>📡 Response:</h3>
+<!--  <div id="output"></div>-->
+  <div id="output" style="height:600px; overflow-y:auto; border:1px solid #ccc; padding:10px;"></div>
+<!--  <div id="output" style="height:90%; overflow-y:auto; border:1px solid #ccc; padding:10px;"></div>-->
+
+  <script>
+    const outputDiv = document.getElementById("output");
+    let evtSource = null;
+
+    // Configure marked to use highlight.js
+    marked.setOptions({
+      highlight: function(code, lang) {
+        return thees.highlightAuto(code, [lang]).value;
+      }
+    });
+
+    function ask() {
+      const question = document.getElementById("question").value.trim();
+      if (!question) return;
+
+      // Clear previous output
+      outputDiv.innerHTML = "";
+      if (evtSource) evtSource.close();
+
+      // Open new SSE stream with question
+      evtSource = new EventSource("http://localhost:5000/chat?q=" + encodeURIComponent(question));
+      let buffer = "";
+
+      evtSource.onmessage = function(event) {
+        buffer += event.data;
+        outputDiv.innerHTML = marked.parse(buffer);  // render markdown
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+      };
+
+      evtSource.onerror = function() {
+        console.error("Stream error or closed.");
+        evtSource.close();
+      };
+
+<!--    evtSource.onerror = function(event) {-->
+<!--      if (evtSource.readyState === EventSource.CLOSED) {-->
+<!--        console.log("✅ Stream finished normally.");-->
+<!--      } else {-->
+<!--        console.error("❌ Stream error:", event);-->
+<!--      }-->
+<!--    };-->
+
+    }
+  </script>
+</body>
+</html>
